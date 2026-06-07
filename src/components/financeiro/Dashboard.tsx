@@ -141,6 +141,9 @@ export default function Dashboard() {
             </p>
           </div>
         </div>
+        <p className="text-xs text-muted-foreground mt-1.5 ml-1">
+          Atualizado em {new Date().toLocaleTimeString('pt-BR')}
+        </p>
       </motion.div>
 
       {/* KPI Cards */}

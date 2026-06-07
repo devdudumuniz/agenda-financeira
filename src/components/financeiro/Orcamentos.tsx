@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useFinanceiroStore } from '@/store/financeiro';
-import { formatCurrency, getTemperatureInfo, getTemperatureByBudget, EXPENSE_CATEGORIES } from '@/lib/financeiro';
+import { formatCurrency, getMonthShort, getTemperatureInfo, getTemperatureByBudget, EXPENSE_CATEGORIES } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 export default function Orcamentos() {
   const { budgets, fetchBudgets, addBudget, updateBudget, deleteBudget, transactions, fetchTransactions, selectedMonth, selectedYear, loading, error } = useFinanceiroStore();
@@ -54,11 +55,23 @@ export default function Orcamentos() {
   const totalUsed = budgetData.reduce((s, b) => s + b.used, 0);
 
   const handleSubmit = async () => {
-    const data = { ...form, month: selectedMonth, year: selectedYear };
-    if (editId) { await updateBudget(editId, data); setEditId(null); }
-    else { await addBudget(data); }
-    setShowAdd(false);
-    setForm({ categoryId: '', plannedAmount: 0 });
+    if (!form.categoryId) {
+      toast.error('Categoria é obrigatória.');
+      return;
+    }
+    if (!form.plannedAmount || form.plannedAmount <= 0) {
+      toast.error('Valor planejado deve ser maior que zero.');
+      return;
+    }
+    try {
+      const data = { ...form, month: selectedMonth, year: selectedYear };
+      if (editId) { await updateBudget(editId, data); setEditId(null); toast.success('Orçamento atualizado com sucesso!'); }
+      else { await addBudget(data); toast.success('Orçamento criado com sucesso!'); }
+      setShowAdd(false);
+      setForm({ categoryId: '', plannedAmount: 0 });
+    } catch {
+      toast.error('Erro ao salvar orçamento.');
+    }
   };
 
   const handleEdit = (b: typeof budgetData[0]) => {
@@ -89,7 +102,7 @@ export default function Orcamentos() {
         <div>
           <h2 className="text-xl font-bold">Orçamentos</h2>
           <p className="text-sm text-muted-foreground">
-            Planejado: {formatCurrency(totalPlanned)} · Usado: {formatCurrency(totalUsed)}
+            Planejado: {formatCurrency(totalPlanned)} · Usado: {formatCurrency(totalUsed)} · {getMonthShort(selectedMonth)} {selectedYear}
           </p>
         </div>
         <Button onClick={() => { setEditId(null); setForm({ categoryId: '', plannedAmount: 0 }); setShowAdd(true); }} className="bg-emerald-500 hover:bg-emerald-600 text-white">
@@ -100,7 +113,8 @@ export default function Orcamentos() {
       {budgetData.length === 0 ? (
         <Card><CardContent className="py-12 text-center">
           <PieChart className="h-12 w-12 mx-auto mb-2 text-slate-300" />
-          <p className="text-muted-foreground">Nenhum orçamento definido para este mês.</p>
+          <p className="text-muted-foreground font-medium">Nenhum orçamento definido para este mês</p>
+          <p className="text-sm text-muted-foreground mt-1">Clique em "Novo Orçamento" para começar</p>
         </CardContent></Card>
       ) : (
         <div className="space-y-3">

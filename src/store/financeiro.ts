@@ -35,7 +35,7 @@ export interface Transaction {
   source: string;
   temperature: string;
   notes: string | null;
-  tags: string;
+  tags: string[];
   isEssential: boolean;
   isRecurring: boolean;
   debtPaymentId: string | null;

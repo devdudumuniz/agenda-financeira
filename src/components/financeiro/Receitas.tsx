@@ -11,10 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useFinanceiroStore, type Transaction } from '@/store/financeiro';
-import { formatCurrency, formatDate, INCOME_CATEGORIES, PAYMENT_METHODS } from '@/lib/financeiro';
+import { formatCurrency, formatDate, getMonthShort, INCOME_CATEGORIES, PAYMENT_METHODS } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 export default function Receitas() {
-  const { transactions, fetchTransactions, addTransaction, updateTransaction, deleteTransaction, dashboard, fetchDashboard, loading, error } = useFinanceiroStore();
+  const { transactions, fetchTransactions, addTransaction, updateTransaction, deleteTransaction, dashboard, fetchDashboard, selectedMonth, selectedYear, loading, error } = useFinanceiroStore();
   const [showAdd, setShowAdd] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: 'Salário', paymentMethod: 'pix', status: 'paid', notes: '' });
@@ -25,14 +26,32 @@ export default function Receitas() {
   const totalReceitas = receitas.reduce((s, t) => s + t.amount, 0);
 
   const handleSubmit = async () => {
-    if (editId) {
-      await updateTransaction(editId, { ...form, type: 'income' });
-      setEditId(null);
-    } else {
-      await addTransaction({ ...form, type: 'income' });
+    if (!form.description.trim()) {
+      toast.error('Descrição é obrigatória.');
+      return;
     }
-    setShowAdd(false);
-    setForm({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: 'Salário', paymentMethod: 'pix', status: 'paid', notes: '' });
+    if (!form.amount || form.amount <= 0) {
+      toast.error('Valor deve ser maior que zero.');
+      return;
+    }
+    if (!form.date) {
+      toast.error('Data é obrigatória.');
+      return;
+    }
+    try {
+      if (editId) {
+        await updateTransaction(editId, { ...form, type: 'income' });
+        setEditId(null);
+        toast.success('Receita atualizada com sucesso!');
+      } else {
+        await addTransaction({ ...form, type: 'income' });
+        toast.success('Receita criada com sucesso!');
+      }
+      setShowAdd(false);
+      setForm({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: 'Salário', paymentMethod: 'pix', status: 'paid', notes: '' });
+    } catch {
+      toast.error('Erro ao salvar receita.');
+    }
   };
 
   const handleEdit = (t: Transaction) => {
@@ -42,7 +61,14 @@ export default function Receitas() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Excluir esta receita?')) await deleteTransaction(id);
+    if (confirm('Excluir esta receita?')) {
+      try {
+        await deleteTransaction(id);
+        toast.success('Receita excluída com sucesso!');
+      } catch {
+        toast.error('Erro ao excluir receita.');
+      }
+    }
   };
 
   if (loading.transactions) {
@@ -66,7 +92,7 @@ export default function Receitas() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Receitas</h2>
-          <p className="text-sm text-muted-foreground">Total: {formatCurrency(totalReceitas)}</p>
+          <p className="text-sm text-muted-foreground">Total: {formatCurrency(totalReceitas)} · {getMonthShort(selectedMonth)} {selectedYear}</p>
         </div>
         <Button onClick={() => { setEditId(null); setShowAdd(true); }} className="bg-emerald-500 hover:bg-emerald-600 text-white">
           <Plus className="h-4 w-4 mr-2" /> Nova Receita
@@ -76,7 +102,8 @@ export default function Receitas() {
       {receitas.length === 0 ? (
         <Card><CardContent className="py-12 text-center">
           <TrendingUp className="h-12 w-12 mx-auto mb-2 text-emerald-300" />
-          <p className="text-muted-foreground">Nenhuma receita registrada.</p>
+          <p className="text-muted-foreground font-medium">Nenhuma receita registrada</p>
+          <p className="text-sm text-muted-foreground mt-1">Clique em "Nova Receita" para começar</p>
         </CardContent></Card>
       ) : (
         <div className="space-y-2 max-h-[calc(65vh-4rem)] lg:max-h-[65vh] overflow-y-auto pr-1">

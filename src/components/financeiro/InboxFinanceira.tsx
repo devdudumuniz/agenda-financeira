@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useFinanceiroStore } from '@/store/financeiro';
 import { formatCurrency } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 const safeParse = (str: string) => { try { return JSON.parse(str || '{}'); } catch { return {}; } };
 
@@ -48,7 +49,8 @@ export default function InboxFinanceira() {
       {allItems.length === 0 ? (
         <Card><CardContent className="py-12 text-center">
           <Inbox className="h-12 w-12 mx-auto mb-2 text-emerald-300" />
-          <p className="text-muted-foreground">Inbox vazia! Tudo em dia.</p>
+          <p className="text-muted-foreground font-medium">Inbox vazia! Tudo em dia</p>
+          <p className="text-sm text-muted-foreground mt-1">Itens pendentes aparecerão aqui</p>
         </CardContent></Card>
       ) : (
         <div className="space-y-3">
@@ -66,17 +68,27 @@ export default function InboxFinanceira() {
                   <p className="text-sm mb-3 line-clamp-2">{item.description}</p>
                   <div className="flex gap-2 w-full sm:w-auto">
                     <Button size="sm" className="text-xs h-7 bg-emerald-500 hover:bg-emerald-600 text-white w-full sm:w-auto"
-                      onClick={() => {
-                        if (item.type === 'audio') updateAudioNote(item.id, { status: 'confirmed' });
-                        else if (item.type === 'transaction') updateTransaction(item.id, { status: 'confirmed' });
+                      onClick={async () => {
+                        try {
+                          if (item.type === 'audio') await updateAudioNote(item.id, { status: 'confirmed' });
+                          else if (item.type === 'transaction') await updateTransaction(item.id, { status: 'confirmed' });
+                          toast.success('Item confirmado com sucesso!');
+                        } catch {
+                          toast.error('Erro ao confirmar item.');
+                        }
                       }}
                     >
                       <CheckCircle className="h-3 w-3 mr-1" /> Confirmar
                     </Button>
                     <Button size="sm" variant="outline" className="text-xs h-7 w-full sm:w-auto"
-                      onClick={() => {
-                        if (item.type === 'audio') updateAudioNote(item.id, { status: 'discarded' });
-                        else if (item.type === 'transaction') deleteTransaction(item.id);
+                      onClick={async () => {
+                        try {
+                          if (item.type === 'audio') await updateAudioNote(item.id, { status: 'discarded' });
+                          else if (item.type === 'transaction') await deleteTransaction(item.id);
+                          toast.success('Item descartado com sucesso!');
+                        } catch {
+                          toast.error('Erro ao descartar item.');
+                        }
                       }}
                     >
                       <X className="h-3 w-3 mr-1" /> Descartar

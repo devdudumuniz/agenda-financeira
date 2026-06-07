@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -41,8 +42,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 local-*
-.claude
-.z-ai-config
 *.log
 dev.log
 dev.out.log
@@ -50,6 +49,18 @@ test
 prompt
 
 server.log
-# Skills directory
-/skills/db/
-dev.out.log
+
+# Database
+db/
+
+# z-ai specific
+/skills/
+/agent-ctx/
+/examples/
+Caddyfile
+.z-ai-config
+.claude
+/download/
+/upload/
+screenshot-*.png
+worklog.md

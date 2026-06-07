@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useFinanceiroStore, type Debt } from '@/store/financeiro';
 import { formatCurrency, formatDate, getTemperatureInfo, getTemperatureByDebt, DEBT_TYPES } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 const PRIORITY_LABELS: Record<string, string> = { low: 'Baixa', medium: 'Média', high: 'Alta', critical: 'Crítica' };
 const PRIORITY_COLORS: Record<string, string> = { low: 'bg-slate-100 text-slate-600', medium: 'bg-amber-100 text-amber-700', high: 'bg-orange-100 text-orange-700', critical: 'bg-red-100 text-red-700' };
@@ -38,15 +39,29 @@ export default function Dividas() {
   const totalPago = useMemo(() => debts.reduce((s, d) => s + (d.originalAmount - d.currentBalance), 0), [debts]);
 
   const handleSubmit = async () => {
-    const data = { ...form, annualInterestRate: ((1 + form.monthlyInterestRate / 100) ** 12 - 1) * 100 };
-    if (editId) {
-      await updateDebt(editId, data);
-      setEditId(null);
-    } else {
-      await addDebt(data);
+    if (!form.creditor.trim()) {
+      toast.error('Credor é obrigatório.');
+      return;
     }
-    setShowAdd(false);
-    resetForm();
+    if (!form.originalAmount || form.originalAmount <= 0) {
+      toast.error('Valor original deve ser maior que zero.');
+      return;
+    }
+    try {
+      const data = { ...form, annualInterestRate: ((1 + form.monthlyInterestRate / 100) ** 12 - 1) * 100 };
+      if (editId) {
+        await updateDebt(editId, data);
+        setEditId(null);
+        toast.success('Dívida atualizada com sucesso!');
+      } else {
+        await addDebt(data);
+        toast.success('Dívida criada com sucesso!');
+      }
+      setShowAdd(false);
+      resetForm();
+    } catch {
+      toast.error('Erro ao salvar dívida.');
+    }
   };
 
   const resetForm = () => setForm({ creditor: '', description: '', originalAmount: 0, currentBalance: 0, installmentCount: 1, installmentAmount: 0, minimumPayment: 0, monthlyInterestRate: 0, dueDay: 1, status: 'active', priority: 'medium', negotiable: true, debtType: 'other', notes: '' });
@@ -59,9 +74,14 @@ export default function Dividas() {
 
   const handlePayment = async () => {
     if (!showPayment || paymentAmount <= 0) return;
-    await addDebtPayment(showPayment, { amount: paymentAmount, date: new Date().toISOString().split('T')[0], status: 'paid' });
-    setShowPayment(null);
-    setPaymentAmount(0);
+    try {
+      await addDebtPayment(showPayment, { amount: paymentAmount, date: new Date().toISOString().split('T')[0], status: 'paid' });
+      toast.success('Pagamento registrado com sucesso!');
+      setShowPayment(null);
+      setPaymentAmount(0);
+    } catch {
+      toast.error('Erro ao registrar pagamento.');
+    }
   };
 
   if (loading.debts) {
@@ -95,7 +115,8 @@ export default function Dividas() {
       {debts.length === 0 ? (
         <Card><CardContent className="py-12 text-center">
           <CreditCard className="h-12 w-12 mx-auto mb-2 text-emerald-300" />
-          <p className="text-muted-foreground">Nenhuma dívida registrada.</p>
+          <p className="text-muted-foreground font-medium">Nenhuma dívida registrada</p>
+          <p className="text-sm text-muted-foreground mt-1">Clique em "Nova Dívida" para começar</p>
         </CardContent></Card>
       ) : (
         <div className="space-y-3 max-h-[calc(65vh-4rem)] lg:max-h-[65vh] overflow-y-auto pr-1">
@@ -134,7 +155,7 @@ export default function Dividas() {
                           </Button>
                         )}
                         <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => handleEdit(d)}><Edit2 className="h-3 w-3 mr-1" /> Editar</Button>
-                        <Button size="sm" variant="ghost" className="text-xs h-7 text-slate-400 hover:text-red-500" onClick={() => { if (confirm('Excluir?')) deleteDebt(d.id); }}><Trash2 className="h-3 w-3" /></Button>
+                        <Button size="sm" variant="ghost" className="text-xs h-7 text-slate-400 hover:text-red-500" onClick={() => { if (confirm('Excluir?')) { deleteDebt(d.id).then(() => toast.success('Dívida excluída com sucesso!')).catch(() => toast.error('Erro ao excluir dívida.')); } }}><Trash2 className="h-3 w-3" /></Button>
                       </div>
                       {d.payments.length > 0 && (
                         <div className="mt-3 pt-3 border-t border-slate-100">

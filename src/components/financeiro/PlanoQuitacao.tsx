@@ -2,13 +2,12 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Target, TrendingUp, Info } from 'lucide-react';
+import { Target, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
 import { useFinanceiroStore } from '@/store/financeiro';
 import { formatCurrency, calculateAvalanchePlan, calculateSnowballPlan, calculateHybridPlan } from '@/lib/financeiro';
 
@@ -47,7 +46,8 @@ export default function PlanoQuitacao() {
         <h2 className="text-xl font-bold">Plano de Quitação</h2>
         <Card><CardContent className="py-12 text-center">
           <Target className="h-12 w-12 mx-auto mb-2 text-emerald-300" />
-          <p className="text-muted-foreground">Nenhuma dívida ativa. Parabéns!</p>
+          <p className="text-muted-foreground font-medium">Nenhuma dívida ativa. Parabéns!</p>
+          <p className="text-sm text-muted-foreground mt-1">Registre dívidas para ver o plano de quitação</p>
         </CardContent></Card>
       </div>
     );
@@ -171,7 +171,15 @@ export default function PlanoQuitacao() {
         <CardContent>
           <div className="mb-4">
             <label className="text-sm font-medium">Se eu pagar R$ {simAmount} extras por mês...</label>
-            <Input type="range" min={0} max={5000} step={100} value={simAmount} onChange={(e) => setSimAmount(parseInt(e.target.value))} className="mt-2 w-full" />
+            <input
+              type="range"
+              min={0}
+              max={5000}
+              step={100}
+              value={simAmount}
+              onChange={(e) => setSimAmount(parseInt(e.target.value))}
+              className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500 mt-2"
+            />
             <div className="flex justify-between text-xs text-muted-foreground mt-1">
               <span>R$ 0</span><span>R$ 5.000</span>
             </div>

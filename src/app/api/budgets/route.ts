@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { Prisma } from '@prisma/client';
 
 export async function GET(request: Request) {
   try {
@@ -7,7 +8,7 @@ export async function GET(request: Request) {
     const month = searchParams.get('month');
     const year = searchParams.get('year');
 
-    const where: Record<string, unknown> = {};
+    const where: Prisma.BudgetWhereInput = {};
 
     if (month) where.month = parseInt(month);
     if (year) where.year = parseInt(year);
@@ -42,13 +43,13 @@ export async function POST(request: Request) {
 
     // Resolve categoryId: if it's a name string (not a cuid), look up or create the category
     let resolvedCategoryId = categoryId;
-    const isCuid = typeof categoryId === 'string' && /^[a-zA-Z]/.test(categoryId) && categoryId.length >= 20;
+    const isCuid = typeof categoryId === 'string' && /^[a-z]/.test(categoryId) && categoryId.length >= 20;
     if (!isCuid) {
       // categoryId is actually a category name
       const categoryName = String(categoryId);
       let category = await db.category.findFirst({ where: { name: categoryName } });
       if (!category) {
-        // Try case-insensitive search
+        // Try case-insensitive search (works with PostgreSQL)
         category = await db.category.findFirst({
           where: { name: { equals: categoryName, mode: 'insensitive' } },
         });

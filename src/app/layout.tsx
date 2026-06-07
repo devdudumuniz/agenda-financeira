@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   keywords: ["FinanceFlow", "finanças", "gestão financeira", "controle de gastos", "investimentos", "dívidas"],
   authors: [{ name: "FinanceFlow" }],
   icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
+    icon: "/favicon.ico",
   },
   openGraph: {
     title: "FinanceFlow - Gestão Financeira Pessoal",

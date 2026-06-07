@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useFinanceiroStore, type Subscription } from '@/store/financeiro';
 import { formatCurrency, EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 const FREQ_LABELS: Record<string, { label: string; annual: number }> = {
   weekly: { label: 'Semanal', annual: 52 },
@@ -41,10 +42,22 @@ export default function Assinaturas() {
   const cortaveis = subscriptions.filter((s) => !s.isEssential && s.status === 'active');
 
   const handleSubmit = async () => {
-    if (editId) { await updateSubscription(editId, form); setEditId(null); }
-    else { await addSubscription(form); }
-    setShowAdd(false);
-    setForm({ name: '', amount: 0, frequency: 'monthly', nextChargeDate: '', paymentMethod: 'credit', isEssential: false, status: 'active', notes: '' });
+    if (!form.name.trim()) {
+      toast.error('Nome da assinatura é obrigatório.');
+      return;
+    }
+    if (!form.amount || form.amount <= 0) {
+      toast.error('Valor deve ser maior que zero.');
+      return;
+    }
+    try {
+      if (editId) { await updateSubscription(editId, form); setEditId(null); toast.success('Assinatura atualizada com sucesso!'); }
+      else { await addSubscription(form); toast.success('Assinatura criada com sucesso!'); }
+      setShowAdd(false);
+      setForm({ name: '', amount: 0, frequency: 'monthly', nextChargeDate: '', paymentMethod: 'credit', isEssential: false, status: 'active', notes: '' });
+    } catch {
+      toast.error('Erro ao salvar assinatura.');
+    }
   };
 
   const handleEdit = (s: Subscription) => {
@@ -117,7 +130,8 @@ export default function Assinaturas() {
       {subscriptions.length === 0 ? (
         <Card><CardContent className="py-12 text-center">
           <RefreshCw className="h-12 w-12 mx-auto mb-2 text-purple-300" />
-          <p className="text-muted-foreground">Nenhuma assinatura registrada.</p>
+          <p className="text-muted-foreground font-medium">Nenhuma assinatura registrada</p>
+          <p className="text-sm text-muted-foreground mt-1">Clique em "Nova Assinatura" para começar</p>
         </CardContent></Card>
       ) : (
         <div className="space-y-2 max-h-[calc(55vh-4rem)] lg:max-h-[55vh] overflow-y-auto pr-1">
@@ -142,7 +156,7 @@ export default function Assinaturas() {
                   </div>
                   <div className="flex gap-1 shrink-0">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(s)}><Edit2 className="h-3.5 w-3.5" /></Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-500" onClick={() => { if (confirm('Excluir?')) deleteSubscription(s.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-400 hover:text-red-500" onClick={() => { if (confirm('Excluir?')) { deleteSubscription(s.id).then(() => toast.success('Assinatura excluída com sucesso!')).catch(() => toast.error('Erro ao excluir assinatura.')); } }}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </div>
                 </CardContent>
               </Card>

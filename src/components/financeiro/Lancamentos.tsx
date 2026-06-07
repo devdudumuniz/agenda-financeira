@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useFinanceiroStore, type Transaction } from '@/store/financeiro';
-import { formatCurrency, formatDate, getTemperatureInfo, EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } from '@/lib/financeiro';
+import { formatCurrency, formatDate, getMonthShort, getTemperatureInfo, EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Pendente', paid: 'Pago', overdue: 'Atrasado', canceled: 'Cancelado', forecast: 'Previsto', needs_review: 'Revisar',
@@ -25,7 +26,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export default function Lancamentos() {
-  const { transactions, fetchTransactions, addTransaction, updateTransaction, deleteTransaction, loading, error } = useFinanceiroStore();
+  const { transactions, fetchTransactions, addTransaction, updateTransaction, deleteTransaction, selectedMonth, selectedYear, loading, error } = useFinanceiroStore();
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -42,17 +43,46 @@ export default function Lancamentos() {
   });
 
   const handleAdd = async () => {
-    await addTransaction(form);
-    setShowAdd(false);
-    setForm({ type: 'expense', description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: '', paymentMethod: 'pix', status: 'pending', notes: '' });
+    if (!form.description.trim()) {
+      toast.error('Descrição é obrigatória.');
+      return;
+    }
+    if (!form.amount || form.amount <= 0) {
+      toast.error('Valor deve ser maior que zero.');
+      return;
+    }
+    if (!form.date) {
+      toast.error('Data é obrigatória.');
+      return;
+    }
+    try {
+      await addTransaction(form);
+      toast.success('Lançamento criado com sucesso!');
+      setShowAdd(false);
+      setForm({ type: 'expense', description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: '', paymentMethod: 'pix', status: 'pending', notes: '' });
+    } catch {
+      toast.error('Erro ao criar lançamento.');
+    }
   };
 
   const handleMarkPaid = async (t: Transaction) => {
-    await updateTransaction(t.id, { status: 'paid', paidAt: new Date().toISOString().split('T')[0] });
+    try {
+      await updateTransaction(t.id, { status: 'paid', paidAt: new Date().toISOString().split('T')[0] });
+      toast.success('Lançamento marcado como pago!');
+    } catch {
+      toast.error('Erro ao atualizar lançamento.');
+    }
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Excluir este lançamento?')) await deleteTransaction(id);
+    if (confirm('Excluir este lançamento?')) {
+      try {
+        await deleteTransaction(id);
+        toast.success('Lançamento excluído com sucesso!');
+      } catch {
+        toast.error('Erro ao excluir lançamento.');
+      }
+    }
   };
 
   const catsForType = form.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -78,7 +108,7 @@ export default function Lancamentos() {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">Lançamentos</h2>
+        <h2 className="text-xl font-bold">Lançamentos <span className="text-sm font-normal text-muted-foreground">· {getMonthShort(selectedMonth)} {selectedYear}</span></h2>
         <Button onClick={() => setShowAdd(true)} className="bg-emerald-500 hover:bg-emerald-600 text-white">
           <Plus className="h-4 w-4 mr-2" /> Novo Lançamento
         </Button>
@@ -113,7 +143,10 @@ export default function Lancamentos() {
 
       {/* List */}
       {filtered.length === 0 ? (
-        <Card><CardContent className="py-12 text-center"><p className="text-muted-foreground">Nenhum lançamento encontrado.</p></CardContent></Card>
+        <Card><CardContent className="py-12 text-center">
+          <p className="text-muted-foreground font-medium">Nenhum lançamento encontrado</p>
+          <p className="text-sm text-muted-foreground mt-1">Clique em "Novo Lançamento" para começar</p>
+        </CardContent></Card>
       ) : (
         <div className="space-y-2 max-h-[calc(60vh-4rem)] lg:max-h-[60vh] overflow-y-auto pr-1">
           <AnimatePresence>

@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { useFinanceiroStore, type AudioNote } from '@/store/financeiro';
 import { formatCurrency, getTemperatureColor } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 const safeParse = (str: string) => { try { return JSON.parse(str || '{}'); } catch { return {}; } };
 
@@ -129,27 +130,32 @@ export default function AudioNotas() {
 
   const handleConfirm = async () => {
     if (!transcriptionResult) return;
-    await addAudioNote({
-      transcript: transcriptionResult.transcription,
-      parsedIntent: JSON.stringify({ tipo: confirmTipo, descricao: confirmDesc, valor: confirmValor }),
-      confidence: 0.8,
-      status: 'confirmed',
-      linkedType: confirmTipo,
-    });
+    try {
+      await addAudioNote({
+        transcript: transcriptionResult.transcription,
+        parsedIntent: JSON.stringify({ tipo: confirmTipo, descricao: confirmDesc, valor: confirmValor }),
+        confidence: 0.8,
+        status: 'confirmed',
+        linkedType: confirmTipo,
+      });
 
-    const now = new Date().toISOString().split('T')[0];
-    if (confirmTipo === 'Receita') {
-      await addTransaction({ type: 'income', description: confirmDesc, amount: confirmValor, date: now, categoryId: 'Outros', paymentMethod: 'pix', status: 'paid', source: 'audio' });
-    } else if (confirmTipo === 'Despesa') {
-      await addTransaction({ type: 'expense', description: confirmDesc, amount: confirmValor, date: now, categoryId: transcriptionResult?.categoria || 'Outros', paymentMethod: 'pix', status: 'pending', source: 'audio' });
-    } else if (confirmTipo === 'Divida') {
-      await addDebt({ creditor: confirmDesc, description: confirmDesc, originalAmount: confirmValor, currentBalance: confirmValor, installmentCount: 1, installmentAmount: confirmValor, minimumPayment: confirmValor, monthlyInterestRate: 0, status: 'active', priority: 'medium', negotiable: true, debtType: 'other' });
+      const now = new Date().toISOString().split('T')[0];
+      if (confirmTipo === 'Receita') {
+        await addTransaction({ type: 'income', description: confirmDesc, amount: confirmValor, date: now, categoryId: 'Outros', paymentMethod: 'pix', status: 'paid', source: 'audio' });
+      } else if (confirmTipo === 'Despesa') {
+        await addTransaction({ type: 'expense', description: confirmDesc, amount: confirmValor, date: now, categoryId: transcriptionResult?.categoria || 'Outros', paymentMethod: 'pix', status: 'pending', source: 'audio' });
+      } else if (confirmTipo === 'Divida') {
+        await addDebt({ creditor: confirmDesc, description: confirmDesc, originalAmount: confirmValor, currentBalance: confirmValor, installmentCount: 1, installmentAmount: confirmValor, minimumPayment: confirmValor, monthlyInterestRate: 0, status: 'active', priority: 'medium', negotiable: true, debtType: 'other' });
+      }
+
+      toast.success('Lançamento confirmado com sucesso!');
+      setConfirmOpen(false);
+      setTranscriptionResult(null);
+      setAudioBlob(null);
+      setTextInput('');
+    } catch {
+      toast.error('Erro ao confirmar lançamento.');
     }
-
-    setConfirmOpen(false);
-    setTranscriptionResult(null);
-    setAudioBlob(null);
-    setTextInput('');
   };
 
   return (
@@ -218,7 +224,7 @@ export default function AudioNotas() {
         </CardHeader>
         <CardContent>
           {audioNotes.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground"><Mic className="h-10 w-10 mx-auto mb-2 text-slate-300" /><p className="text-sm">Nenhuma nota registrada.</p></div>
+            <div className="text-center py-8 text-muted-foreground"><Mic className="h-10 w-10 mx-auto mb-2 text-slate-300" /><p className="text-sm font-medium">Nenhuma nota registrada</p><p className="text-xs mt-1">Grave um áudio ou digite texto para começar</p></div>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
               <AnimatePresence>

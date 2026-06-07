@@ -4,64 +4,106 @@ import { db } from '@/lib/db';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { audio } = body;
+    const { audio, text } = body;
 
-    if (!audio) {
-      return NextResponse.json(
-        { error: 'Audio data is required' },
-        { status: 400 }
-      );
-    }
-
-    // Use z-ai-web-dev-sdk for transcription (server-side only)
-    const ZAI = (await import('z-ai-web-dev-sdk')).default;
-    const zai = await ZAI.create();
-
-    // Transcribe audio using ASR
-    const asrResult = await zai.audio.asr.create({
-      file_base64: audio,
-    });
-
-    const transcript = asrResult.text || '';
-
-    // Parse financial data from transcription using LLM
+    let transcript = text || '';
     let parsedData: {
       tipo: string;
       descricao: string;
       valor: number;
       categoria?: string;
+      isEssential?: boolean;
     };
 
-    try {
-      const completion = await zai.chat.completions.create({
-        messages: [
-          {
-            role: 'assistant',
-            content:
-              'Você é um assistente financeiro. Analise a transcrição de áudio do usuário e extraia informações financeiras estruturadas. Responda APENAS com JSON válido no formato: { "tipo": "Despesa"|"Divida"|"Receita"|"Investimento", "descricao": "descrição curta", "valor": número, "categoria": "categoria da despesa se aplicável", "isEssential": boolean }. Se não conseguir identificar um valor, use 0. Se não conseguir identificar a categoria, use "Outros".',
-          },
-          {
-            role: 'user',
-            content: `Analise esta transcrição e extraia os dados financeiros: "${transcript}"`,
-          },
-        ],
-        thinking: { type: 'disabled' },
-      });
+    // Try z-ai-web-dev-sdk for transcription + LLM parsing
+    let usedAI = false;
+    
+    if (audio) {
+      try {
+        const ZAI = (await import('z-ai-web-dev-sdk')).default;
+        const zai = await ZAI.create();
+        
+        // Transcribe audio using ASR
+        const asrResult = await zai.audio.asr.create({
+          file_base64: audio,
+        });
+        transcript = asrResult.text || transcript;
 
-      const llmResponse = completion.choices[0]?.message?.content || '';
-      // Try to parse JSON from the response
-      const jsonMatch = llmResponse.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        parsedData = JSON.parse(jsonMatch[0]);
-      } else {
-        parsedData = parseFinancialText(transcript);
+        // Parse financial data using LLM
+        try {
+          const completion = await zai.chat.completions.create({
+            messages: [
+              {
+                role: 'assistant',
+                content:
+                  'Você é um assistente financeiro. Analise a transcrição de áudio do usuário e extraia informações financeiras estruturadas. Responda APENAS com JSON válido no formato: { "tipo": "Despesa"|"Divida"|"Receita"|"Investimento", "descricao": "descrição curta", "valor": número, "categoria": "categoria da despesa se aplicável", "isEssential": boolean }. Se não conseguir identificar um valor, use 0. Se não conseguir identificar a categoria, use "Outros".',
+              },
+              {
+                role: 'user',
+                content: `Analise esta transcrição e extraia os dados financeiros: "${transcript}"`,
+              },
+            ],
+            thinking: { type: 'disabled' },
+          });
+
+          const llmResponse = completion.choices[0]?.message?.content || '';
+          const jsonMatch = llmResponse.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            parsedData = JSON.parse(jsonMatch[0]);
+            usedAI = true;
+          } else {
+            parsedData = parseFinancialText(transcript);
+          }
+        } catch {
+          parsedData = parseFinancialText(transcript);
+        }
+      } catch {
+        // z-ai SDK not available, use fallback
+        parsedData = parseFinancialText(transcript || 'Áudio recebido');
       }
-    } catch (llmError) {
-      console.error('LLM parsing error, falling back to regex:', llmError);
+    } else if (text) {
+      // Text-only input, try LLM first
+      try {
+        const ZAI = (await import('z-ai-web-dev-sdk')).default;
+        const zai = await ZAI.create();
+        
+        const completion = await zai.chat.completions.create({
+          messages: [
+            {
+              role: 'assistant',
+              content:
+                'Você é um assistente financeiro. Analise o texto do usuário e extraia informações financeiras estruturadas. Responda APENAS com JSON válido no formato: { "tipo": "Despesa"|"Divida"|"Receita"|"Investimento", "descricao": "descrição curta", "valor": número, "categoria": "categoria se aplicável", "isEssential": boolean }. Se não conseguir identificar um valor, use 0.',
+            },
+            {
+              role: 'user',
+              content: `Analise este texto e extraia os dados financeiros: "${text}"`,
+            },
+          ],
+          thinking: { type: 'disabled' },
+        });
+
+        const llmResponse = completion.choices[0]?.message?.content || '';
+        const jsonMatch = llmResponse.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          parsedData = JSON.parse(jsonMatch[0]);
+          usedAI = true;
+        } else {
+          parsedData = parseFinancialText(text);
+        }
+      } catch {
+        parsedData = parseFinancialText(text);
+      }
+    } else {
+      return NextResponse.json(
+        { error: 'Audio data or text is required' },
+        { status: 400 }
+      );
+    }
+
+    if (!parsedData) {
       parsedData = parseFinancialText(transcript);
     }
 
-    // Build the parsedIntent JSON with new field structure
     const parsedIntent = {
       tipo: parsedData.tipo || 'Despesa',
       descricao: parsedData.descricao || transcript,
@@ -70,27 +112,29 @@ export async function POST(request: Request) {
       isEssential: parsedData.isEssential ?? false,
     };
 
-    // Determine confidence based on parsed data quality
     let confidence = 0.3;
     if (parsedData.valor && parsedData.valor > 0) confidence += 0.3;
     if (parsedData.descricao && parsedData.descricao !== transcript) confidence += 0.2;
     if (parsedData.categoria && parsedData.categoria !== 'Outros') confidence += 0.2;
+    if (usedAI) confidence = Math.min(confidence + 0.2, 1.0);
 
-    // Create an AudioNote record with the new field names
     const audioNote = await db.audioNote.create({
       data: {
         transcript,
         parsedIntent: JSON.stringify(parsedIntent),
         confidence,
-        status: 'parsed',
-        audioBlob: audio,
+        status: usedAI ? 'parsed' : 'needs_review',
+        audioBlob: audio || null,
       },
     });
 
     return NextResponse.json({
       id: audioNote.id,
-      transcript,
-      parsedIntent,
+      transcription: transcript,
+      tipo: parsedIntent.tipo,
+      descricao: parsedIntent.descricao,
+      valor: parsedIntent.valor,
+      categoria: parsedIntent.categoria,
       confidence,
       status: audioNote.status,
     });
@@ -98,8 +142,11 @@ export async function POST(request: Request) {
     console.error('Audio transcription error:', error);
     return NextResponse.json(
       {
-        transcript: 'Erro na transcrição. Tente novamente.',
-        parsedIntent: { tipo: 'Despesa', descricao: '', valor: 0, categoria: 'Outros' },
+        transcription: 'Erro na transcrição. Tente novamente.',
+        tipo: 'Despesa',
+        descricao: '',
+        valor: 0,
+        categoria: 'Outros',
         confidence: 0,
         status: 'needs_review',
       },
@@ -120,25 +167,11 @@ function parseFinancialText(text: string): {
   let categoria = 'Outros';
 
   const lowerText = text.toLowerCase();
-  if (
-    lowerText.includes('receita') ||
-    lowerText.includes('salário') ||
-    lowerText.includes('renda') ||
-    lowerText.includes('ganhei') ||
-    lowerText.includes('recebi')
-  ) {
+  if (lowerText.includes('receita') || lowerText.includes('salário') || lowerText.includes('renda') || lowerText.includes('ganhei') || lowerText.includes('recebi')) {
     tipo = 'Receita';
-  } else if (
-    lowerText.includes('dívida') ||
-    lowerText.includes('empréstimo') ||
-    lowerText.includes('financiamento')
-  ) {
+  } else if (lowerText.includes('dívida') || lowerText.includes('empréstimo') || lowerText.includes('financiamento')) {
     tipo = 'Divida';
-  } else if (
-    lowerText.includes('investimento') ||
-    lowerText.includes('aporte') ||
-    lowerText.includes('poupança')
-  ) {
+  } else if (lowerText.includes('investimento') || lowerText.includes('aporte') || lowerText.includes('poupança')) {
     tipo = 'Investimento';
   }
 
@@ -164,6 +197,14 @@ function parseFinancialText(text: string): {
     .replace(/valor\s*(?:de\s*)?[\d.,]+/i, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+  // Auto-categorize based on keywords
+  if (lowerText.includes('mercado') || lowerText.includes('supermercado') || lowerText.includes('pão')) categoria = 'Mercado';
+  else if (lowerText.includes('uber') || lowerText.includes('99') || lowerText.includes('transporte')) categoria = 'Transporte';
+  else if (lowerText.includes('ifood') || lowerText.includes('restaurante') || lowerText.includes('almoço')) categoria = 'Alimentação Fora';
+  else if (lowerText.includes('farmácia') || lowerText.includes('remédio')) categoria = 'Farmácia';
+  else if (lowerText.includes('luz') || lowerText.includes('energia')) categoria = 'Energia';
+  else if (lowerText.includes('netflix') || lowerText.includes('spotify') || lowerText.includes('assinatura')) categoria = 'Assinaturas';
 
   return { tipo, descricao, valor, categoria };
 }

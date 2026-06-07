@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useFinanceiroStore } from '@/store/financeiro';
 import { formatCurrency } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 interface ParsedRow {
   date: string;
@@ -71,8 +72,9 @@ export default function Importar() {
         })),
       });
       setImported(rows.length);
-    } catch (e) {
-      /* error handled by store */
+      toast.success(`${rows.length} lançamentos importados com sucesso!`);
+    } catch {
+      toast.error('Erro ao importar lançamentos.');
     } finally {
       setImporting(false);
     }

@@ -12,10 +12,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useFinanceiroStore, type Transaction } from '@/store/financeiro';
-import { formatCurrency, formatDate, getTemperatureInfo, EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/lib/financeiro';
+import { formatCurrency, formatDate, getMonthShort, getTemperatureInfo, EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 export default function Despesas() {
-  const { transactions, fetchTransactions, addTransaction, updateTransaction, deleteTransaction, loading, error } = useFinanceiroStore();
+  const { transactions, fetchTransactions, addTransaction, updateTransaction, deleteTransaction, selectedMonth, selectedYear, loading, error } = useFinanceiroStore();
   const [showAdd, setShowAdd] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: 'Outros', paymentMethod: 'pix', status: 'pending', notes: '', isEssential: false });
@@ -26,14 +27,32 @@ export default function Despesas() {
   const totalDespesas = despesas.reduce((s, t) => s + t.amount, 0);
 
   const handleSubmit = async () => {
-    if (editId) {
-      await updateTransaction(editId, { ...form, type: 'expense' });
-      setEditId(null);
-    } else {
-      await addTransaction({ ...form, type: 'expense' });
+    if (!form.description.trim()) {
+      toast.error('Descrição é obrigatória.');
+      return;
     }
-    setShowAdd(false);
-    setForm({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: 'Outros', paymentMethod: 'pix', status: 'pending', notes: '', isEssential: false });
+    if (!form.amount || form.amount <= 0) {
+      toast.error('Valor deve ser maior que zero.');
+      return;
+    }
+    if (!form.date) {
+      toast.error('Data é obrigatória.');
+      return;
+    }
+    try {
+      if (editId) {
+        await updateTransaction(editId, { ...form, type: 'expense' });
+        setEditId(null);
+        toast.success('Despesa atualizada com sucesso!');
+      } else {
+        await addTransaction({ ...form, type: 'expense' });
+        toast.success('Despesa criada com sucesso!');
+      }
+      setShowAdd(false);
+      setForm({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: 'Outros', paymentMethod: 'pix', status: 'pending', notes: '', isEssential: false });
+    } catch {
+      toast.error('Erro ao salvar despesa.');
+    }
   };
 
   const handleEdit = (t: Transaction) => {
@@ -43,7 +62,14 @@ export default function Despesas() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Excluir esta despesa?')) await deleteTransaction(id);
+    if (confirm('Excluir esta despesa?')) {
+      try {
+        await deleteTransaction(id);
+        toast.success('Despesa excluída com sucesso!');
+      } catch {
+        toast.error('Erro ao excluir despesa.');
+      }
+    }
   };
 
   if (loading.transactions) {
@@ -67,7 +93,7 @@ export default function Despesas() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Despesas</h2>
-          <p className="text-sm text-muted-foreground">Total: {formatCurrency(totalDespesas)}</p>
+          <p className="text-sm text-muted-foreground">Total: {formatCurrency(totalDespesas)} · {getMonthShort(selectedMonth)} {selectedYear}</p>
         </div>
         <Button onClick={() => { setEditId(null); setShowAdd(true); }} className="bg-orange-500 hover:bg-orange-600 text-white">
           <Plus className="h-4 w-4 mr-2" /> Nova Despesa
@@ -77,7 +103,8 @@ export default function Despesas() {
       {despesas.length === 0 ? (
         <Card><CardContent className="py-12 text-center">
           <TrendingDown className="h-12 w-12 mx-auto mb-2 text-orange-300" />
-          <p className="text-muted-foreground">Nenhuma despesa registrada.</p>
+          <p className="text-muted-foreground font-medium">Nenhuma despesa registrada</p>
+          <p className="text-sm text-muted-foreground mt-1">Clique em "Nova Despesa" para começar</p>
         </CardContent></Card>
       ) : (
         <div className="space-y-2 max-h-[calc(65vh-4rem)] lg:max-h-[65vh] overflow-y-auto pr-1">
@@ -86,7 +113,7 @@ export default function Despesas() {
             const temp = getTemperatureInfo(t.temperature as any);
             return (
               <motion.div key={t.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                <Card className={`border ${temp.borderColor} hover:shadow-sm transition-shadow`}>
+                <Card className={`border ${temp.borderColor} ${t.isEssential ? 'border-l-4 border-l-slate-400' : ''} hover:shadow-sm transition-shadow`}>
                   <CardContent className="p-3 flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0 text-lg">
                       {cat?.icon || '📦'}

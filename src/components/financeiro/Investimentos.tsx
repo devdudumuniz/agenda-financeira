@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import { useFinanceiroStore, type Goal } from '@/store/financeiro';
 import { formatCurrency, formatDate, GOAL_TYPES } from '@/lib/financeiro';
+import { toast } from 'sonner';
 
 const TYPE_ICONS: Record<string, string> = {
   emergency_reserve: '🛡️', debt_free: '💳', travel: '✈️', equipment: '💻',
@@ -36,10 +37,22 @@ export default function Investimentos() {
   const totalMeta = useMemo(() => goals.reduce((s, g) => s + g.targetAmount, 0), [goals]);
 
   const handleSubmit = async () => {
-    if (editId) { await updateGoal(editId, form); setEditId(null); }
-    else { await addGoal(form); }
-    setShowAdd(false);
-    setForm({ name: '', type: 'custom', targetAmount: 0, currentAmount: 0, monthlyTarget: 0, deadline: '', priority: 'medium', status: 'active', notes: '' });
+    if (!form.name.trim()) {
+      toast.error('Nome da meta é obrigatório.');
+      return;
+    }
+    if (!form.targetAmount || form.targetAmount <= 0) {
+      toast.error('Valor alvo deve ser maior que zero.');
+      return;
+    }
+    try {
+      if (editId) { await updateGoal(editId, form); setEditId(null); toast.success('Meta atualizada com sucesso!'); }
+      else { await addGoal(form); toast.success('Meta criada com sucesso!'); }
+      setShowAdd(false);
+      setForm({ name: '', type: 'custom', targetAmount: 0, currentAmount: 0, monthlyTarget: 0, deadline: '', priority: 'medium', status: 'active', notes: '' });
+    } catch {
+      toast.error('Erro ao salvar meta.');
+    }
   };
 
   const handleEdit = (g: Goal) => {
@@ -50,13 +63,25 @@ export default function Investimentos() {
 
   const handleContribute = async () => {
     if (!showContribute || contribAmount <= 0) return;
-    await addGoalContribution(showContribute, { amount: contribAmount, date: new Date().toISOString().split('T')[0] });
-    setShowContribute(null);
-    setContribAmount(0);
+    try {
+      await addGoalContribution(showContribute, { amount: contribAmount, date: new Date().toISOString().split('T')[0] });
+      toast.success('Aporte realizado com sucesso!');
+      setShowContribute(null);
+      setContribAmount(0);
+    } catch {
+      toast.error('Erro ao realizar aporte.');
+    }
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Excluir esta meta?')) await deleteGoal(id);
+    if (confirm('Excluir esta meta?')) {
+      try {
+        await deleteGoal(id);
+        toast.success('Meta excluída com sucesso!');
+      } catch {
+        toast.error('Erro ao excluir meta.');
+      }
+    }
   };
 
   if (loading.goals) {
@@ -90,7 +115,8 @@ export default function Investimentos() {
       {goals.length === 0 ? (
         <Card><CardContent className="py-12 text-center">
           <PiggyBank className="h-12 w-12 mx-auto mb-2 text-emerald-300" />
-          <p className="text-muted-foreground">Nenhuma meta criada.</p>
+          <p className="text-muted-foreground font-medium">Nenhuma meta criada</p>
+          <p className="text-sm text-muted-foreground mt-1">Clique em "Nova Meta" para começar</p>
         </CardContent></Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

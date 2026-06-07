@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getTemperatureByValue } from '@/lib/financeiro';
+import { Prisma } from '@prisma/client';
 
 export async function GET(request: Request) {
   try {
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
     const type = searchParams.get('type');
     const status = searchParams.get('status');
 
-    const where: Record<string, unknown> = {};
+    const where: Prisma.TransactionWhereInput = {};
     if (month && year) {
       const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
       const m = parseInt(month);
@@ -39,18 +40,18 @@ export async function POST(request: Request) {
     
     // Resolve categoryId by name if needed
     let categoryId = body.categoryId;
-    if (categoryId && isNaN(parseInt(categoryId.charAt(0))) === false) {
-      // Looks like a cuid ID, use as-is
-    } else if (categoryId) {
-      // It's a category name, find the actual ID
-      const category = await db.category.findFirst({ 
-        where: { name: categoryId } 
-      });
-      if (category) {
-        categoryId = category.id;
-      } else {
-        categoryId = null;
+    if (categoryId) {
+      // Check if it's a cuid (starts with a letter and is long enough)
+      const isCuid = typeof categoryId === 'string' && /^[a-z]/.test(categoryId) && categoryId.length >= 20;
+      if (!isCuid) {
+        // It's a category name, find the actual ID
+        const category = await db.category.findFirst({ 
+          where: { name: categoryId } 
+        });
+        categoryId = category?.id || null;
       }
+    } else {
+      categoryId = null;
     }
 
     // Calculate temperature if not provided
@@ -64,14 +65,14 @@ export async function POST(request: Request) {
         date: body.date || new Date().toISOString().split('T')[0],
         dueDate: body.dueDate || null,
         paidAt: body.paidAt || (body.status === 'paid' ? (body.date || new Date().toISOString().split('T')[0]) : null),
-        categoryId: categoryId || null,
+        categoryId: categoryId,
         accountId: body.accountId || null,
         paymentMethod: body.paymentMethod || 'other',
         status: body.status || 'pending',
         source: body.source || 'manual',
         temperature: temperature,
         notes: body.notes || null,
-        tags: body.tags || '[]',
+        tags: body.tags || [],
         isEssential: body.isEssential || false,
         isRecurring: body.isRecurring || false,
         debtPaymentId: body.debtPaymentId || null,
