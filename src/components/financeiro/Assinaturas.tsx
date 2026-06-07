@@ -25,7 +25,7 @@ export default function Assinaturas() {
   const { subscriptions, fetchSubscriptions, addSubscription, updateSubscription, deleteSubscription, loading, error } = useFinanceiroStore();
   const [showAdd, setShowAdd] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: '', amount: 0, frequency: 'monthly', nextChargeDate: '', paymentMethod: 'credit', isEssential: false, status: 'active', notes: '' });
+  const [form, setForm] = useState({ name: '', amount: 0, frequency: 'monthly', nextChargeDate: '' as string | null, paymentMethod: 'credit', isEssential: false, status: 'active', notes: '' });
 
   useEffect(() => { fetchSubscriptions(); }, [fetchSubscriptions]);
 
@@ -51,8 +51,9 @@ export default function Assinaturas() {
       return;
     }
     try {
-      if (editId) { await updateSubscription(editId, form); setEditId(null); toast.success('Assinatura atualizada com sucesso!'); }
-      else { await addSubscription(form); toast.success('Assinatura criada com sucesso!'); }
+      const data = { ...form, nextChargeDate: form.nextChargeDate || null };
+      if (editId) { await updateSubscription(editId, data); setEditId(null); toast.success('Assinatura atualizada com sucesso!'); }
+      else { await addSubscription(data); toast.success('Assinatura criada com sucesso!'); }
       setShowAdd(false);
       setForm({ name: '', amount: 0, frequency: 'monthly', nextChargeDate: '', paymentMethod: 'credit', isEssential: false, status: 'active', notes: '' });
     } catch {
@@ -62,7 +63,7 @@ export default function Assinaturas() {
 
   const handleEdit = (s: Subscription) => {
     setEditId(s.id);
-    setForm({ name: s.name, amount: s.amount, frequency: s.frequency, nextChargeDate: s.nextChargeDate || '', paymentMethod: s.paymentMethod, isEssential: s.isEssential, status: s.status, notes: s.notes || '' });
+    setForm({ name: s.name, amount: s.amount, frequency: s.frequency, nextChargeDate: s.nextChargeDate || '', paymentMethod: s.paymentMethod, isEssential: s.isEssential, status: s.status, notes: s.notes || '' } as typeof form);
     setShowAdd(true);
   };
 
@@ -181,7 +182,7 @@ export default function Assinaturas() {
                 </Select>
               </div>
             </div>
-            <div><Label className="text-xs">Próxima Cobrança</Label><Input type="date" value={form.nextChargeDate} onChange={(e) => setForm({ ...form, nextChargeDate: e.target.value })} /></div>
+            <div><Label className="text-xs">Próxima Cobrança</Label><Input type="date" value={form.nextChargeDate ?? ''} onChange={(e) => setForm({ ...form, nextChargeDate: e.target.value || null })} /></div>
             <div><Label className="text-xs">Forma de Pagamento</Label>
               <Select value={form.paymentMethod} onValueChange={(v) => setForm({ ...form, paymentMethod: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getTemperatureByValue } from '@/lib/financeiro';
+import { parseTags, tagsForWrite } from '@/lib/tags';
 import { Prisma } from '@prisma/client';
 
 export async function GET(request: Request) {
@@ -27,7 +28,9 @@ export async function GET(request: Request) {
       include: { category: true },
       orderBy: { date: 'desc' },
     });
-    return NextResponse.json(transactions);
+    // Parse tags for client consumption
+    const result = transactions.map(t => ({ ...t, tags: parseTags(t.tags) }));
+    return NextResponse.json(result);
   } catch (error) {
     console.error('Error fetching transactions:', error);
     return NextResponse.json({ error: 'Erro ao buscar transações' }, { status: 500 });
@@ -72,14 +75,16 @@ export async function POST(request: Request) {
         source: body.source || 'manual',
         temperature: temperature,
         notes: body.notes || null,
-        tags: body.tags || [],
-        isEssential: body.isEssential || false,
-        isRecurring: body.isRecurring || false,
+        tags: tagsForWrite(body.tags),
+        isEssential: body.isEssential ?? false,
+        isRecurring: body.isRecurring ?? false,
         debtPaymentId: body.debtPaymentId || null,
       },
       include: { category: true }
     });
-    return NextResponse.json(transaction, { status: 201 });
+    // Parse tags for client consumption
+    const result = { ...transaction, tags: parseTags(transaction.tags) };
+    return NextResponse.json(result, { status: 201 });
   } catch (error) {
     console.error('Error creating transaction:', error);
     return NextResponse.json({ error: 'Erro ao criar transação' }, { status: 500 });

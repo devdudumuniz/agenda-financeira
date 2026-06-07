@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { parseTags, tagsForWrite } from '@/lib/tags';
 
 export async function GET() {
   try {
@@ -118,19 +119,12 @@ export async function POST(request: Request) {
         results.debts = data.debts.length;
       }
 
-      // Import transactions - tags is now Json type
+      // Import transactions - handle tags for SQLite/PostgreSQL compatibility
       if (data.transactions?.length) {
         for (const txData of data.transactions) {
-          // Parse tags: if it's a string (from old SQLite backup), parse it; if it's already an array, use as-is
-          let tags = txData.tags || [];
-          if (typeof tags === 'string') {
-            try {
-              tags = JSON.parse(tags);
-            } catch {
-              tags = [];
-            }
-          }
-          
+          // Parse tags from backup (may be string from SQLite or array from PostgreSQL)
+          const tags = tagsForWrite(parseTags(txData.tags));
+
           await tx.transaction.create({ data: { id: txData.id, type: txData.type, description: txData.description, amount: txData.amount ?? 0, date: txData.date, dueDate: txData.dueDate || null, paidAt: txData.paidAt || null, categoryId: txData.categoryId || null, accountId: txData.accountId || null, paymentMethod: txData.paymentMethod || 'other', status: txData.status || 'pending', source: txData.source || 'manual', temperature: txData.temperature || 'cool', notes: txData.notes || null, tags, isEssential: txData.isEssential ?? false, isRecurring: txData.isRecurring ?? false, debtPaymentId: txData.debtPaymentId || null, createdAt: txData.createdAt ? new Date(txData.createdAt) : new Date(), updatedAt: txData.updatedAt ? new Date(txData.updatedAt) : new Date() } });
         }
         results.transactions = data.transactions.length;

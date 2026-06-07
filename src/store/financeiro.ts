@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { TemperatureLevel } from '@/lib/financeiro';
 import { getTemperatureByValue } from '@/lib/financeiro';
+import { parseTags } from '@/lib/tags';
 
 // ─── Tab Types ─────────────────────────────────────────────────────────
 export type TabType =
@@ -308,7 +309,9 @@ export const useFinanceiroStore = create<FinanceiroState>((set, get) => ({
       const res = await fetch(`/api/transactions?month=${selectedMonth}&year=${selectedYear}`);
       if (!res.ok) throw new Error('Erro ao buscar lançamentos');
       const data = await res.json();
-      set({ transactions: data, loading: { ...get().loading, transactions: false }, error: { ...get().error, transactions: null } });
+      // Parse tags for SQLite/PostgreSQL compatibility
+      const parsed = data.map((t: any) => ({ ...t, tags: parseTags(t.tags) }));
+      set({ transactions: parsed, loading: { ...get().loading, transactions: false }, error: { ...get().error, transactions: null } });
     } catch (e) {
       set((s) => ({ loading: { ...s.loading, transactions: false }, error: { ...s.error, transactions: (e as Error).message } }));
     }

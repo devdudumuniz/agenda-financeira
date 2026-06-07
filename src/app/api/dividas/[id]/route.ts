@@ -32,7 +32,7 @@ export async function PUT(
         } else if (field === 'installmentCount' || field === 'dueDay') {
           updateData[field] = parseInt(String(body[field]));
         } else if (field === 'negotiable') {
-          updateData[field] = Boolean(body[field]);
+          updateData[field] = body[field] ?? false;
         } else {
           updateData[field] = body[field];
         }

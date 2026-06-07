@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { tagsForWrite } from '@/lib/tags';
 
 export async function POST(
   request: Request,
@@ -27,37 +28,45 @@ export async function POST(
 
     const contributionAmount = parseFloat(String(amount));
 
-    const contribution = await db.goalContribution.create({
-      data: {
-        goalId: id,
-        amount: contributionAmount,
-        date,
-        notes: notes || null,
-      },
-    });
+    // Wrap all writes in a transaction for atomicity
+    const contribution = await db.$transaction(async (tx) => {
+      const c = await tx.goalContribution.create({
+        data: {
+          goalId: id,
+          amount: contributionAmount,
+          date,
+          notes: notes || null,
+        },
+      });
 
-    // Update goal's current amount
-    const newAmount = goal.currentAmount + contributionAmount;
-    await db.goal.update({
-      where: { id },
-      data: {
-        currentAmount: newAmount,
-        status: newAmount >= goal.targetAmount ? 'completed' : goal.status,
-      },
-    });
+      // Update goal's current amount
+      const newAmount = goal.currentAmount + contributionAmount;
+      await tx.goal.update({
+        where: { id },
+        data: {
+          currentAmount: newAmount,
+          status: newAmount >= goal.targetAmount ? 'completed' : goal.status,
+        },
+      });
 
-    // Also create a transaction record for this contribution
-    await db.transaction.create({
-      data: {
-        type: 'investment',
-        description: `Aporte meta: ${goal.name}`,
-        amount: contributionAmount,
-        date,
-        status: 'paid',
-        paymentMethod: 'other',
-        source: 'manual',
-        notes: notes || null,
-      },
+      // Also create a transaction record for this contribution
+      await tx.transaction.create({
+        data: {
+          type: 'investment',
+          description: `Aporte meta: ${goal.name}`,
+          amount: contributionAmount,
+          date,
+          status: 'paid',
+          paymentMethod: 'other',
+          source: 'manual',
+          tags: tagsForWrite([]),
+          isEssential: false,
+          isRecurring: false,
+          notes: notes || null,
+        },
+      });
+
+      return c;
     });
 
     return NextResponse.json(contribution, { status: 201 });

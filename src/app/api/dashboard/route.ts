@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getTemperatureByValue, getTemperatureByDebt, getFinalTemperature, type TemperatureLevel } from '@/lib/financeiro';
+import { parseTags } from '@/lib/tags';
 
 export async function GET(request: Request) {
   try {
@@ -141,7 +142,7 @@ export async function GET(request: Request) {
           id: t.id,
           description: t.description,
           amount: t.amount,
-          dueDate: t.dueDate,
+          dueDate: t.dueDate!,
           type: t.type,
           category: t.category?.name || 'Sem categoria',
         })),

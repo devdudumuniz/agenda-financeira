@@ -52,6 +52,8 @@ server.log
 
 # Database
 db/
+.pgdata/
+*.db
 
 # z-ai specific
 /skills/
@@ -64,3 +66,5 @@ Caddyfile
 /upload/
 screenshot-*.png
 worklog.md
+mini-services/
+scripts/start-db.js

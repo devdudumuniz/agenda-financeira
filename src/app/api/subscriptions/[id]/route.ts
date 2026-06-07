@@ -28,7 +28,7 @@ export async function PUT(
         if (field === 'amount') {
           updateData[field] = parseFloat(String(body[field]));
         } else if (field === 'isEssential') {
-          updateData[field] = Boolean(body[field]);
+          updateData[field] = body[field] ?? false;
         } else if (field === 'categoryId') {
           updateData[field] = body[field] || null;
         } else {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getTemperatureByValue } from '@/lib/financeiro';
+import { tagsForWrite } from '@/lib/tags';
 
 export async function POST(request: Request) {
   try {
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
     if (!Array.isArray(transactions)) {
       return NextResponse.json({ error: 'transactions array is required' }, { status: 400 });
     }
-    const created = [];
+    const created: { id: string }[] = [];
     for (const t of transactions) {
       try {
         // Resolve categoryId by name
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
         }
 
         const temperature = t.temperature || getTemperatureByValue(t.amount || 0);
-        const transaction = await db.transaction.create({ 
+        const transaction = await db.transaction.create({
           data: {
             type: t.type || 'expense',
             description: t.description || '',
@@ -34,8 +35,8 @@ export async function POST(request: Request) {
             status: t.status || 'pending',
             source: t.source || 'import',
             temperature,
-            tags: t.tags || [],
-            isEssential: t.isEssential || false,
+            tags: tagsForWrite(t.tags),
+            isEssential: t.isEssential ?? false,
           }
         });
         created.push(transaction);

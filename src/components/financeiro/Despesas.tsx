@@ -19,7 +19,7 @@ export default function Despesas() {
   const { transactions, fetchTransactions, addTransaction, updateTransaction, deleteTransaction, selectedMonth, selectedYear, loading, error } = useFinanceiroStore();
   const [showAdd, setShowAdd] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: 'Outros', paymentMethod: 'pix', status: 'pending', notes: '', isEssential: false });
+  const [form, setForm] = useState({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: '', paymentMethod: 'pix', status: 'pending', notes: '', isEssential: false });
 
   useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
 
@@ -49,7 +49,7 @@ export default function Despesas() {
         toast.success('Despesa criada com sucesso!');
       }
       setShowAdd(false);
-      setForm({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: 'Outros', paymentMethod: 'pix', status: 'pending', notes: '', isEssential: false });
+      setForm({ description: '', amount: 0, date: new Date().toISOString().split('T')[0], categoryId: '', paymentMethod: 'pix', status: 'pending', notes: '', isEssential: false });
     } catch {
       toast.error('Erro ao salvar despesa.');
     }
@@ -57,7 +57,9 @@ export default function Despesas() {
 
   const handleEdit = (t: Transaction) => {
     setEditId(t.id);
-    setForm({ description: t.description, amount: t.amount, date: t.date, categoryId: t.categoryId || 'Outros', paymentMethod: t.paymentMethod, status: t.status, notes: t.notes || '', isEssential: t.isEssential });
+    // Use category name for the select (resolves CUID to name if needed)
+    const catName = t.category?.name || EXPENSE_CATEGORIES.find((c) => c.name === t.categoryId)?.name || t.categoryId || '';
+    setForm({ description: t.description, amount: t.amount, date: t.date, categoryId: catName, paymentMethod: t.paymentMethod, status: t.status, notes: t.notes || '', isEssential: t.isEssential });
     setShowAdd(true);
   };
 
@@ -109,7 +111,7 @@ export default function Despesas() {
       ) : (
         <div className="space-y-2 max-h-[calc(65vh-4rem)] lg:max-h-[65vh] overflow-y-auto pr-1">
           {despesas.map((t, i) => {
-            const cat = EXPENSE_CATEGORIES.find((c) => c.name === t.categoryId);
+            const cat = t.category ? EXPENSE_CATEGORIES.find((c) => c.name === t.category!.name) : EXPENSE_CATEGORIES.find((c) => c.name === (t.categoryId || ''));
             const temp = getTemperatureInfo(t.temperature as any);
             return (
               <motion.div key={t.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
@@ -123,7 +125,7 @@ export default function Despesas() {
                         <p className="text-sm font-medium truncate">{t.description}</p>
                         {t.isEssential && <Badge className="text-[10px] bg-slate-100 text-slate-600">Essencial</Badge>}
                       </div>
-                      <p className="text-xs text-muted-foreground">{formatDate(t.date)} · {cat?.name || t.categoryId}</p>
+                      <p className="text-xs text-muted-foreground">{formatDate(t.date)} · {cat?.name || t.category?.name || t.categoryId}</p>
                     </div>
                     <div className="text-right shrink-0">
                       <p className={`text-sm font-bold ${temp.textColor}`}>-{formatCurrency(t.amount)}</p>

@@ -71,7 +71,7 @@ export default function InboxFinanceira() {
                       onClick={async () => {
                         try {
                           if (item.type === 'audio') await updateAudioNote(item.id, { status: 'confirmed' });
-                          else if (item.type === 'transaction') await updateTransaction(item.id, { status: 'confirmed' });
+                          else if (item.type === 'transaction') await updateTransaction(item.id, { status: 'paid' });
                           toast.success('Item confirmado com sucesso!');
                         } catch {
                           toast.error('Erro ao confirmar item.');

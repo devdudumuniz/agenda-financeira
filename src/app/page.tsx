@@ -276,7 +276,7 @@ function MoreIcon({ className }: { className?: string }) {
 function SidebarContent({ onNavigate, activeTab }: { onNavigate: (tab: TabType) => void; activeTab: TabType }) {
   // Group nav items by section
   const sectionedItems: { section: string | undefined; items: typeof NAV_ITEMS[number][] }[] = [];
-  let currentSection: string | null = null; // Use null as sentinel so undefined !== null on first iteration
+  let currentSection: string | undefined = undefined;
 
   for (const item of NAV_ITEMS) {
     if (item.section !== currentSection) {

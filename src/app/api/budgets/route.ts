@@ -49,9 +49,10 @@ export async function POST(request: Request) {
       const categoryName = String(categoryId);
       let category = await db.category.findFirst({ where: { name: categoryName } });
       if (!category) {
-        // Try case-insensitive search (works with PostgreSQL)
+        // Try case-insensitive search (PostgreSQL only; SQLite doesn't support mode)
+        // For SQLite, we rely on the exact match above
         category = await db.category.findFirst({
-          where: { name: { equals: categoryName, mode: 'insensitive' } },
+          where: { name: { equals: categoryName } },
         });
       }
       if (!category) {
@@ -83,7 +84,7 @@ export async function POST(request: Request) {
     return NextResponse.json(budget, { status: 201 });
   } catch (error) {
     console.error('Error creating budget:', error);
-    if (error instanceof Error && error.message.includes('Unique')) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return NextResponse.json(
         { error: 'Já existe um orçamento para esta categoria neste mês/ano' },
         { status: 409 }

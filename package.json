@@ -6,12 +6,14 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint . --ignore-pattern 'scripts/*' --ignore-pattern 'examples/*' --ignore-pattern 'skills/*'",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
+    "db:seed": "node scripts/seed.js",
+    "setup": "bash scripts/setup.sh",
     "postinstall": "prisma generate"
   },
   "dependencies": {

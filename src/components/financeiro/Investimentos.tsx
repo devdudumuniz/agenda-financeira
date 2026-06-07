@@ -28,7 +28,7 @@ export default function Investimentos() {
   const [contribAmount, setContribAmount] = useState(0);
   const [form, setForm] = useState({
     name: '', type: 'custom', targetAmount: 0, currentAmount: 0, monthlyTarget: 0,
-    deadline: '', priority: 'medium', status: 'active', notes: '',
+    deadline: '' as string | null, priority: 'medium', status: 'active', notes: '',
   });
 
   useEffect(() => { fetchGoals(); }, [fetchGoals]);
@@ -46,8 +46,9 @@ export default function Investimentos() {
       return;
     }
     try {
-      if (editId) { await updateGoal(editId, form); setEditId(null); toast.success('Meta atualizada com sucesso!'); }
-      else { await addGoal(form); toast.success('Meta criada com sucesso!'); }
+      const data = { ...form, deadline: form.deadline || null };
+      if (editId) { await updateGoal(editId, data); setEditId(null); toast.success('Meta atualizada com sucesso!'); }
+      else { await addGoal(data); toast.success('Meta criada com sucesso!'); }
       setShowAdd(false);
       setForm({ name: '', type: 'custom', targetAmount: 0, currentAmount: 0, monthlyTarget: 0, deadline: '', priority: 'medium', status: 'active', notes: '' });
     } catch {
@@ -57,7 +58,7 @@ export default function Investimentos() {
 
   const handleEdit = (g: Goal) => {
     setEditId(g.id);
-    setForm({ name: g.name, type: g.type, targetAmount: g.targetAmount, currentAmount: g.currentAmount, monthlyTarget: g.monthlyTarget, deadline: g.deadline || '', priority: g.priority, status: g.status, notes: g.notes || '' });
+    setForm({ name: g.name, type: g.type, targetAmount: g.targetAmount, currentAmount: g.currentAmount, monthlyTarget: g.monthlyTarget, deadline: g.deadline || '', priority: g.priority, status: g.status, notes: g.notes || '' } as typeof form);
     setShowAdd(true);
   };
 
@@ -185,7 +186,7 @@ export default function Investimentos() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><Label className="text-xs">Aporte Mensal (R$)</Label><Input type="number" value={form.monthlyTarget || ''} onChange={(e) => setForm({ ...form, monthlyTarget: parseFloat(e.target.value) || 0 })} /></div>
-              <div><Label className="text-xs">Prazo</Label><Input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></div>
+              <div><Label className="text-xs">Prazo</Label><Input type="date" value={form.deadline ?? ''} onChange={(e) => setForm({ ...form, deadline: e.target.value || null })} /></div>
             </div>
             <div><Label className="text-xs">Prioridade</Label>
               <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>

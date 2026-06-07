@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { tagsForWrite } from '@/lib/tags';
 
 export async function GET(
   _request: Request,
@@ -57,40 +58,48 @@ export async function POST(
 
     const paymentAmount = parseFloat(String(amount));
 
-    // Create the payment
-    const payment = await db.debtPayment.create({
-      data: {
-        debtId: id,
-        amount: paymentAmount,
-        date,
-        status: status || 'paid',
-        notes: notes || null,
-      },
-    });
+    // Wrap all writes in a transaction for atomicity
+    const payment = await db.$transaction(async (tx) => {
+      // Create the payment
+      const p = await tx.debtPayment.create({
+        data: {
+          debtId: id,
+          amount: paymentAmount,
+          date,
+          status: status ?? 'paid',
+          notes: notes || null,
+        },
+      });
 
-    // Update debt's current balance
-    const newBalance = Math.max(0, debt.currentBalance - paymentAmount);
-    await db.debt.update({
-      where: { id },
-      data: {
-        currentBalance: newBalance,
-        status: newBalance === 0 ? 'paid' : debt.status,
-      },
-    });
+      // Update debt's current balance
+      const newBalance = Math.max(0, debt.currentBalance - paymentAmount);
+      await tx.debt.update({
+        where: { id },
+        data: {
+          currentBalance: newBalance,
+          status: newBalance === 0 ? 'paid' : debt.status,
+        },
+      });
 
-    // Also create a transaction record for this debt payment
-    await db.transaction.create({
-      data: {
-        type: 'debt_payment',
-        description: `Pagamento dívida: ${debt.creditor} - ${debt.description}`,
-        amount: paymentAmount,
-        date,
-        status: 'paid',
-        paymentMethod: 'other',
-        source: 'manual',
-        debtPaymentId: id,
-        notes: notes || null,
-      },
+      // Also create a transaction record for this debt payment
+      await tx.transaction.create({
+        data: {
+          type: 'debt_payment',
+          description: `Pagamento dívida: ${debt.creditor} - ${debt.description}`,
+          amount: paymentAmount,
+          date,
+          status: 'paid',
+          paymentMethod: 'other',
+          source: 'manual',
+          debtPaymentId: id,
+          tags: tagsForWrite([]),
+          isEssential: false,
+          isRecurring: false,
+          notes: notes || null,
+        },
+      });
+
+      return p;
     });
 
     return NextResponse.json(payment, { status: 201 });

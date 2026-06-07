@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { parseTags, tagsForWrite } from '@/lib/tags';
 import { Prisma } from '@prisma/client';
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -21,9 +22,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (body.source !== undefined) data.source = body.source;
     if (body.temperature !== undefined) data.temperature = body.temperature;
     if (body.notes !== undefined) data.notes = body.notes || null;
-    if (body.tags !== undefined) data.tags = body.tags || [];
-    if (body.isEssential !== undefined) data.isEssential = body.isEssential;
-    if (body.isRecurring !== undefined) data.isRecurring = body.isRecurring;
+    if (body.tags !== undefined) data.tags = tagsForWrite(body.tags);
+    if (body.isEssential !== undefined) data.isEssential = body.isEssential ?? false;
+    if (body.isRecurring !== undefined) data.isRecurring = body.isRecurring ?? false;
     
     // Handle category relation
     if (body.categoryId !== undefined) {
@@ -59,7 +60,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       data,
       include: { category: true },
     });
-    return NextResponse.json(transaction);
+    // Parse tags for client consumption
+    const result = { ...transaction, tags: parseTags(transaction.tags) };
+    return NextResponse.json(result);
   } catch (error) {
     console.error('Error updating transaction:', error);
     return NextResponse.json({ error: 'Erro ao atualizar transação' }, { status: 500 });

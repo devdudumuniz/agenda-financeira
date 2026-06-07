@@ -301,7 +301,7 @@ export function calculateAvalanchePlan(
     if (i === 0) {
       actionPlan.push(`1️⃣ PRIORIDADE: Ataque "${debt.creditor} - ${debt.description}" com ${formatCurrency(debt.minimumPayment + extraMonthly)}/mês (mínimo + extra)`);
     } else {
-      actionPlan.push(`${i + 1}️⃣ Pague o mínimo de "${debt.credor}" (${formatCurrency(debt.minimumPayment)}/mês) até a prioridade ser quitada`);
+      actionPlan.push(`${i + 1}️⃣ Pague o mínimo de "${debt.creditor}" (${formatCurrency(debt.minimumPayment)}/mês) até a prioridade ser quitada`);
     }
   });
   actionPlan.push(`📊 Após quitar a 1ª dívida, direcione todo o valor liberado para a próxima`);

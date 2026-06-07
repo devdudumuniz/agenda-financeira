@@ -145,7 +145,8 @@ export default function AudioNotas() {
       } else if (confirmTipo === 'Despesa') {
         await addTransaction({ type: 'expense', description: confirmDesc, amount: confirmValor, date: now, categoryId: transcriptionResult?.categoria || 'Outros', paymentMethod: 'pix', status: 'pending', source: 'audio' });
       } else if (confirmTipo === 'Divida') {
-        await addDebt({ creditor: confirmDesc, description: confirmDesc, originalAmount: confirmValor, currentBalance: confirmValor, installmentCount: 1, installmentAmount: confirmValor, minimumPayment: confirmValor, monthlyInterestRate: 0, status: 'active', priority: 'medium', negotiable: true, debtType: 'other' });
+        const monthlyRate = 0;
+        await addDebt({ creditor: confirmDesc, description: confirmDesc, originalAmount: confirmValor, currentBalance: confirmValor, installmentCount: 1, installmentAmount: confirmValor, minimumPayment: confirmValor, monthlyInterestRate: monthlyRate, annualInterestRate: ((1 + monthlyRate / 100) ** 12 - 1) * 100, status: 'active', priority: 'medium', negotiable: true, debtType: 'other' });
       }
 
       toast.success('Lançamento confirmado com sucesso!');

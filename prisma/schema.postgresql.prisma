@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  type        String
+  icon        String   @default("")
+  color       String   @default("#10b981")
+  isEssential Boolean  @default(false)
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@index([type])
+  @@index([name])
+  @@map("categories")
+}
+
+model Account {
+  id             String   @id @default(cuid())
+  name           String
+  type           String   @default("checking")
+  institution    String   @default("")
+  initialBalance Float    @default(0)
+  color          String   @default("#10b981")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  transactions Transaction[]
+
+  @@map("accounts")
+}
+
+model Transaction {
+  id            String   @id @default(cuid())
+  type          String
+  description   String
+  amount        Float    @default(0)
+  date          String
+  dueDate       String?
+  paidAt        String?
+  categoryId    String?
+  accountId     String?
+  paymentMethod String   @default("other")
+  status        String   @default("pending")
+  source        String   @default("manual")
+  temperature   String   @default("cool")
+  notes         String?
+  tags          Json     @default("[]")
+  isEssential   Boolean  @default(false)
+  isRecurring   Boolean  @default(false)
+  debtPaymentId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  account  Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  debt     Debt?     @relation(fields: [debtPaymentId], references: [id], onDelete: SetNull)
+
+  @@index([type])
+  @@index([status])
+  @@index([date])
+  @@index([categoryId])
+  @@index([source])
+  @@map("transactions")
+}
+
+model Debt {
+  id                  String   @id @default(cuid())
+  creditor            String
+  description         String
+  originalAmount      Float    @default(0)
+  currentBalance      Float    @default(0)
+  installmentCount    Int      @default(1)
+  installmentAmount   Float    @default(0)
+  minimumPayment      Float    @default(0)
+  monthlyInterestRate Float    @default(0)
+  annualInterestRate  Float    @default(0)
+  dueDay              Int      @default(1)
+  nextDueDate         String?
+  status              String   @default("active")
+  priority            String   @default("medium")
+  negotiable          Boolean  @default(true)
+  debtType            String   @default("other")
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  payments     DebtPayment[]
+  transactions Transaction[]
+
+  @@index([status])
+  @@index([priority])
+  @@map("debts")
+}
+
+model DebtPayment {
+  id        String   @id @default(cuid())
+  debtId    String
+  amount    Float    @default(0)
+  date      String
+  status    String   @default("paid")
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  debt Debt @relation(fields: [debtId], references: [id], onDelete: Cascade)
+
+  @@index([debtId])
+  @@map("debt_payments")
+}
+
+model Goal {
+  id            String   @id @default(cuid())
+  name          String
+  type          String   @default("custom")
+  targetAmount  Float    @default(0)
+  currentAmount Float    @default(0)
+  monthlyTarget Float    @default(0)
+  deadline      String?
+  priority      String   @default("medium")
+  status        String   @default("active")
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  contributions GoalContribution[]
+
+  @@index([status])
+  @@map("goals")
+}
+
+model GoalContribution {
+  id        String   @id @default(cuid())
+  goalId    String
+  amount    Float    @default(0)
+  date      String
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId])
+  @@map("goal_contributions")
+}
+
+model Budget {
+  id            String   @id @default(cuid())
+  month         Int
+  year          Int
+  categoryId    String
+  plannedAmount Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([month, year, categoryId])
+  @@index([month, year])
+  @@map("budgets")
+}
+
+model Subscription {
+  id             String   @id @default(cuid())
+  name           String
+  amount         Float    @default(0)
+  frequency      String   @default("monthly")
+  nextChargeDate String?
+  paymentMethod  String   @default("credit")
+  categoryId     String?
+  isEssential    Boolean  @default(false)
+  status         String   @default("active")
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+  @@map("subscriptions")
+}
+
+model AudioNote {
+  id           String   @id @default(cuid())
+  transcript   String
+  parsedIntent String   @default("{}")
+  confidence   Float    @default(0)
+  status       String   @default("recorded")
+  linkedType   String?
+  linkedId     String?
+  audioBlob    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status])
+  @@map("audio_notes")
+}
+
+model ImportBatch {
+  id            String   @id @default(cuid())
+  source        String   @default("csv")
+  filename      String   @default("")
+  totalRows     Int      @default(0)
+  confirmedRows Int      @default(0)
+  skippedRows   Int      @default(0)
+  duplicateRows Int      @default(0)
+  status        String   @default("pending")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("import_batches")
+}
+
+model ImportRule {
+  id            String   @id @default(cuid())
+  pattern       String
+  categoryId    String?
+  paymentMethod String   @default("other")
+  type          String   @default("expense")
+  priority      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("import_rules")
+}
+
+model Settings {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String @default("{}")
+
+  @@map("settings")
+}
