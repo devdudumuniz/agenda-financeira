@@ -72,7 +72,7 @@ export default function Assinaturas() {
         </Card>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Assinaturas</h2>
           <p className="text-sm text-muted-foreground">
@@ -156,7 +156,7 @@ export default function Assinaturas() {
           <DialogHeader><DialogTitle>{editId ? 'Editar' : 'Nova'} Assinatura</DialogTitle></DialogHeader>
           <div className="space-y-3 pt-2">
             <div><Label className="text-xs">Nome</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex: Netflix, Spotify..." /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><Label className="text-xs">Valor (R$)</Label><Input type="number" value={form.amount || ''} onChange={(e) => setForm({ ...form, amount: parseFloat(e.target.value) || 0 })} /></div>
               <div><Label className="text-xs">Frequência</Label>
                 <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v })}>

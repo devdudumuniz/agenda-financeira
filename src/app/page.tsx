@@ -164,7 +164,7 @@ export default function Home() {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 flex flex-col min-h-screen lg:ml-64">
+        <main className="flex-1 flex flex-col lg:ml-64">
           {/* Desktop top bar */}
           <div className="hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-slate-200 sticky top-0 z-30">
             <h1 className="text-xl font-bold text-slate-800">{currentLabel}</h1>

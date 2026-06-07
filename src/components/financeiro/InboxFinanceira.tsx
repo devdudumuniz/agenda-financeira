@@ -64,8 +64,8 @@ export default function InboxFinanceira() {
                     {item.valor > 0 && <span className="text-sm font-bold">{formatCurrency(item.valor)}</span>}
                   </div>
                   <p className="text-sm mb-3 line-clamp-2">{item.description}</p>
-                  <div className="flex gap-2">
-                    <Button size="sm" className="text-xs h-7 bg-emerald-500 hover:bg-emerald-600 text-white"
+                  <div className="flex gap-2 w-full sm:w-auto">
+                    <Button size="sm" className="text-xs h-7 bg-emerald-500 hover:bg-emerald-600 text-white w-full sm:w-auto"
                       onClick={() => {
                         if (item.type === 'audio') updateAudioNote(item.id, { status: 'confirmed' });
                         else if (item.type === 'transaction') updateTransaction(item.id, { status: 'confirmed' });
@@ -73,7 +73,7 @@ export default function InboxFinanceira() {
                     >
                       <CheckCircle className="h-3 w-3 mr-1" /> Confirmar
                     </Button>
-                    <Button size="sm" variant="outline" className="text-xs h-7"
+                    <Button size="sm" variant="outline" className="text-xs h-7 w-full sm:w-auto"
                       onClick={() => {
                         if (item.type === 'audio') updateAudioNote(item.id, { status: 'discarded' });
                         else if (item.type === 'transaction') deleteTransaction(item.id);

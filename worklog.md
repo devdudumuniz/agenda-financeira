@@ -53,3 +53,27 @@ Work Log:
 Stage Summary:
 - All 14 navigation items now visible in both desktop sidebar and mobile sheet sidebar
 - Bug was in the SidebarContent grouping logic, not in NAV_ITEMS definition
+
+---
+Task ID: 2
+Agent: Responsiveness Fix Agent
+Task: Fix responsiveness issues across all FinanceFlow components
+
+Work Log:
+- Fixed 8 component headers from `flex items-center justify-between` to `flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3` to prevent title/button overlap on small screens (320-375px). Files: Receitas, Despesas, Dividas, Investimentos, Orcamentos, Assinaturas, Relatorios, PlanoQuitacao
+- Fixed Importar.tsx table overflow: added `overflow-x-auto` to parent div and `min-w-[600px]` to table for horizontal scroll on mobile
+- Fixed Investimentos.tsx dialog form: changed `grid-cols-2` to `grid-cols-1 sm:grid-cols-2` for two grid sections (Valor Alvo/Atual and Aporte Mensal/Prazo)
+- Fixed Assinaturas.tsx dialog form: changed `grid-cols-2` to `grid-cols-1 sm:grid-cols-2` for Valor/Frequência grid
+- Fixed PlanoQuitacao.tsx simulator: added `w-full` to range input for better mobile styling
+- Fixed Configuracoes.tsx backup buttons: changed `flex gap-3` to `flex flex-col sm:flex-row gap-3` and replaced `flex-1` with `w-full sm:flex-1` on buttons
+- Fixed Dashboard.tsx pie chart: reduced `innerRadius` from 50→40, `outerRadius` from 90→75, and `fontSize` from 10→9 to prevent label overlap on small screens
+- Fixed Relatorios.tsx pie chart: same fix — reduced `innerRadius` from 60→40, `outerRadius` from 100→75, and `fontSize` from 10→9
+- Fixed page.tsx footer sticky issue: removed `min-h-screen` from `<main>` element (kept `flex-1 flex flex-col`) so footer stays at bottom without being pushed off-screen
+- Fixed InboxFinanceira.tsx confirm/discard buttons: added `w-full sm:w-auto` to button container and both buttons for full-width on mobile
+- Ran `bun run lint` — all checks pass cleanly
+
+Stage Summary:
+- All 10 responsiveness issues from the task spec fixed
+- 10 files modified: Receitas, Despesas, Dividas, Investimentos, Orcamentos, Assinaturas, Relatorios, PlanoQuitacao, Importar, Configuracoes, Dashboard, InboxFinanceira, page.tsx
+- Lint passes with no errors
+- Dev server compiles successfully

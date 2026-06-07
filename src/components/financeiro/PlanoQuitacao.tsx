@@ -55,7 +55,7 @@ export default function PlanoQuitacao() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <h2 className="text-xl font-bold">Plano de Quitação</h2>
       </div>
 
@@ -171,7 +171,7 @@ export default function PlanoQuitacao() {
         <CardContent>
           <div className="mb-4">
             <label className="text-sm font-medium">Se eu pagar R$ {simAmount} extras por mês...</label>
-            <Input type="range" min={0} max={5000} step={100} value={simAmount} onChange={(e) => setSimAmount(parseInt(e.target.value))} className="mt-2" />
+            <Input type="range" min={0} max={5000} step={100} value={simAmount} onChange={(e) => setSimAmount(parseInt(e.target.value))} className="mt-2 w-full" />
             <div className="flex justify-between text-xs text-muted-foreground mt-1">
               <span>R$ 0</span><span>R$ 5.000</span>
             </div>

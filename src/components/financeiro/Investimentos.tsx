@@ -77,7 +77,7 @@ export default function Investimentos() {
           </CardContent>
         </Card>
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Investimentos & Metas</h2>
           <p className="text-sm text-muted-foreground">Investido: {formatCurrency(totalInvestido)} de {formatCurrency(totalMeta)}</p>
@@ -153,11 +153,11 @@ export default function Investimentos() {
                 <SelectContent>{GOAL_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{TYPE_ICONS[t.value]} {t.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><Label className="text-xs">Valor Alvo (R$)</Label><Input type="number" value={form.targetAmount || ''} onChange={(e) => setForm({ ...form, targetAmount: parseFloat(e.target.value) || 0 })} /></div>
               <div><Label className="text-xs">Valor Atual (R$)</Label><Input type="number" value={form.currentAmount || ''} onChange={(e) => setForm({ ...form, currentAmount: parseFloat(e.target.value) || 0 })} /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><Label className="text-xs">Aporte Mensal (R$)</Label><Input type="number" value={form.monthlyTarget || ''} onChange={(e) => setForm({ ...form, monthlyTarget: parseFloat(e.target.value) || 0 })} /></div>
               <div><Label className="text-xs">Prazo</Label><Input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></div>
             </div>

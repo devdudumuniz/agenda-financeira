@@ -63,7 +63,7 @@ export default function Receitas() {
           </CardContent>
         </Card>
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Receitas</h2>
           <p className="text-sm text-muted-foreground">Total: {formatCurrency(totalReceitas)}</p>

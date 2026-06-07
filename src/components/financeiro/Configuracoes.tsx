@@ -71,11 +71,11 @@ export default function Configuracoes() {
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">Exporte ou importe todos os dados do sistema em formato JSON.</p>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={handleExport} className="flex-1">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button variant="outline" onClick={handleExport} className="w-full sm:flex-1">
               <Download className="h-4 w-4 mr-2" /> Exportar Backup
             </Button>
-            <Button variant="outline" onClick={handleImport} disabled={importing} className="flex-1">
+            <Button variant="outline" onClick={handleImport} disabled={importing} className="w-full sm:flex-1">
               <Upload className="h-4 w-4 mr-2" /> {importing ? 'Importando...' : 'Importar Backup'}
             </Button>
             <input ref={fileRef} type="file" accept=".json" className="hidden" onChange={handleFileChange} />

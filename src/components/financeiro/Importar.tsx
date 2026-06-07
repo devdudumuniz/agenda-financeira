@@ -126,8 +126,8 @@ export default function Importar() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="max-h-64 overflow-y-auto">
-              <table className="w-full text-xs">
+            <div className="max-h-64 overflow-y-auto overflow-x-auto">
+              <table className="w-full text-xs min-w-[600px]">
                 <thead>
                   <tr className="border-b border-slate-100">
                     <th className="text-left p-2 font-medium">Data</th>
