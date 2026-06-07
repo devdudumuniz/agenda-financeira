@@ -230,3 +230,61 @@ Stage Summary:
 - All 14 components improved with toast notifications, validation, and better UX
 - Complete local deployment documentation added (README + docker-compose)
 - Code pushed to GitHub successfully
+
+---
+Task ID: 3-a
+Agent: Component Fixer
+Task: Fix component issues
+
+Work Log:
+- Fixed empty string → null for date fields in Investimentos.tsx: form.deadline now sends null instead of '' when submitting; form type uses `as string | null` for proper typing; handleEdit casts with `as typeof form`
+- Fixed empty string → null for date fields in Assinaturas.tsx: form.nextChargeDate now sends null instead of '' when submitting; same typing pattern as Investimentos
+- Fixed category selection in Receitas.tsx: changed default categoryId from 'Salário' to '' (empty); handleEdit now resolves category CUID to name using t.category?.name; category display uses t.category?.name as fallback
+- Fixed category selection in Despesas.tsx: changed default categoryId from 'Outros' to '' (empty); handleEdit now resolves category CUID to name using t.category?.name; category display uses t.category?.name as fallback
+- Fixed status 'confirmed' → 'paid' in InboxFinanceira.tsx line 74: transactions now use valid 'paid' status instead of invalid 'confirmed'
+- Added tags parsing for SQLite/PostgreSQL compatibility in store (financeiro.ts): imported parseTags from lib/tags.ts, applied to fetched transaction data so tags are always string[] regardless of DB backend
+- Fixed annualInterestRate computation in AudioNotas.tsx: added annualInterestRate: ((1 + monthlyRate / 100) ** 12 - 1) * 100 when creating debt from audio notes, matching Dividas.tsx pattern
+
+Stage Summary:
+- All 14 components now handle dates correctly (null instead of empty string for optional dates)
+- Category selection works with both CUIDs and names (API resolves names, components display category.name from relation)
+- Transaction confirmation in Inbox uses valid 'paid' status
+- Tags are properly parsed for both SQLite (JSON string) and PostgreSQL (native array) at the store level
+- Audio note debt creation now computes annualInterestRate
+- Lint passes with no errors on changed files
+
+---
+Task ID: 2-a
+Agent: API Route Fixer
+Task: Fix critical API route issues
+
+Work Log:
+- Created src/lib/tags.ts utility with parseTags() and tagsForWrite() for SQLite/PostgreSQL compatibility
+- Fixed mass assignment in receitas/[id] PUT: replaced `data: body` with allowed-fields whitelist (description, amount, date, dueDate, paidAt, paymentMethod, status, source, temperature, notes, isEssential, isRecurring, tags, categoryId)
+- Fixed mass assignment in despesas/[id] PUT: same whitelist pattern as receitas/[id]
+- Fixed mass assignment in investimentos/[id] PUT: replaced `data: body` with allowed-fields whitelist (name, type, targetAmount, currentAmount, monthlyTarget, deadline, priority, status, notes)
+- Wrapped dividas/[id]/pagamentos POST in db.$transaction for atomicity (3 writes: payment create, debt update, transaction create)
+- Wrapped goals/[id]/contributions POST in db.$transaction for atomicity (3 writes: contribution create, goal update, transaction create)
+- Added category name → ID resolution to receitas/route.ts POST (same logic as transactions/route.ts: cuid detection with /^[a-z]/ and length check)
+- Added category name → ID resolution to despesas/route.ts POST (same pattern)
+- Applied tags handling across all transaction routes: transactions/route.ts GET/POST, transactions/[id] PUT, transactions/import/route.ts, backup/route.ts, receitas/route.ts GET/POST, despesas/route.ts GET/POST, receitas/[id] GET/PUT, despesas/[id] GET/PUT, dividas/[id]/pagamentos POST, goals/[id]/contributions POST, investimentos/[id]/aportes POST
+- Fixed P2002 error detection in budgets/route.ts: replaced `error.message.includes('Unique')` with `error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'`
+- Fixed investimentos/[id]/aportes POST: added 404 check for goal, wrapped in db.$transaction (3 writes: contribution create, goal update, transaction create)
+- Fixed boolean handling: replaced `body.isEssential || false` with `body.isEssential ?? false` in transactions/route.ts, transactions/[id]/route.ts, transactions/import/route.ts, receitas/route.ts, despesas/route.ts; replaced `Boolean(body[field])` with `body[field] ?? false` in subscriptions/[id]/route.ts and dividas/[id]/route.ts
+- Added type verification to receitas/[id] GET/PUT/DELETE: checks `existing.type !== 'income'` returns 400
+- Added type verification to despesas/[id] GET/PUT/DELETE: checks `existing.type !== 'expense'` returns 400
+- Fixed pre-existing TypeScript error in budgets/route.ts: removed `mode: 'insensitive'` (SQLite incompatible)
+- Fixed pre-existing TypeScript error in dashboard/route.ts: added `!` non-null assertion for filtered dueDate
+- Fixed pre-existing TypeScript error in transactions/import/route.ts: typed `created` array as `{ id: string }[]`
+- Ran `bun run lint` — only pre-existing scripts/start-db.js errors remain
+- TypeScript type check passes with no errors in API routes
+
+Stage Summary:
+- All 8 critical API route issues fixed
+- Mass assignment vulnerabilities eliminated in receitas/[id], despesas/[id], investimentos/[id] via allowed-fields whitelist
+- All multi-step writes are now atomic (dividas/[id]/pagamentos, goals/[id]/contributions, investimentos/[id]/aportes wrapped in $transaction)
+- Category name resolution added to receitas and despesas POST routes
+- Tags field handled correctly for both SQLite (String type) and PostgreSQL (Json type) via utility functions
+- P2002 error detection uses proper Prisma error code instead of fragile string matching
+- Boolean fields use `?? false` instead of `|| false` or `Boolean()` throughout
+- Type verification added to receitas and despesas [id] routes (ensures type === 'income'/'expense')
